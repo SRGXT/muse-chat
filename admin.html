@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>Muse Chat Admin</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#0a0a0a;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.4}
+body{min-height:100vh;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:10;background:#0a0a0a;border-bottom:1px solid #222;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{margin:0;font-size:17px;letter-spacing:2px;font-weight:800;color:#FCBD06}
+.navbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #FCBD06;color:#FCBD06;background:transparent;font-size:16px;font-weight:700;text-decoration:none}
+.navbtn:active{background:#FCBD06;color:#0a0a0a}
+main{width:100%;max-width:720px;margin:0 auto}
+.card{background:#161616;border:1px solid #262626;border-radius:20px;padding:20px;margin:16px}
+.card h2{margin:0 0 6px 0;font-size:20px}
+.card p.sub{margin:0 0 14px 0;color:#a8a8a8}
+label{display:block;font-size:14px;font-weight:700;color:#d8d8d8;margin:14px 0 6px 0}
+input[type=text],input[type=password],input[type=email],select{width:100%;min-height:52px;font-size:16px;padding:0 16px;border-radius:14px;border:1.5px solid #333;background:#0a0a0a;color:#fff;outline:none;font-family:inherit}
+select{appearance:none;-webkit-appearance:none;background-image:none}
+input:focus,select:focus{border-color:#FCBD06}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:14px;background:#FCBD06;color:#0a0a0a;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+.btn:active{opacity:.8}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:#222;color:#eee;border:1px solid #333;font-weight:700}
+.btn.danger{background:#3a1212;color:#ff8d84;border:1px solid #6b2020}
+.err{color:#ff7b72;margin-top:12px;font-size:15px}
+.banner{margin:16px;padding:14px 16px;border-radius:14px;font-weight:600;font-size:15px}
+.banner.ok{background:rgba(60,200,100,.14);border:1px solid rgba(60,200,100,.5);color:#8ff0aa}
+.banner.bad{background:rgba(255,90,80,.12);border:1px solid rgba(255,90,80,.5);color:#ff9c94}
+.keybox{border:2px solid #FCBD06;background:#1a1500}
+.keybox .k{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;word-break:break-all;background:#0a0a0a;border:1px solid #3a3000;border-radius:12px;padding:14px;margin:10px 0;color:#FCBD06;user-select:all;-webkit-user-select:all}
+.keybox .warn{color:#ffd966;font-weight:700;font-size:15px}
+.row2{display:flex;gap:10px}
+.row2 .btn{margin-top:10px}
+.item{border-top:1px solid #262626;padding:16px 0}
+.item:first-of-type{border-top:0}
+.item .t{font-size:18px;font-weight:800}
+.item .s{color:#9a9a9a;font-size:14px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#222;border:1px solid #333;border-radius:20px;padding:0 6px 0 14px;min-height:48px;font-size:15px}
+.chip button{width:40px;height:40px;border-radius:20px;border:0;background:#333;color:#ff8d84;font-size:20px;font-weight:700;cursor:pointer;font-family:inherit}
+.chip button:active{background:#4a2020}
+.muted{color:#8a8a8a;font-size:14px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>MUSE CHAT ADMIN</h1>
+<a class="navbtn" id="chatLink" href="#">Chat</a>
+</header>
+<main>
+<div class="card" id="login">
+<h2>Admin sign in</h2>
+<p class="sub">Enter the admin key to manage rooms and Muses.</p>
+<label for="keyInput">Admin key</label>
+<input type="password" id="keyInput" placeholder="Admin key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<button class="btn" id="connectBtn">Connect</button>
+<div class="err" id="loginErr"></div>
+</div>
+<div id="panel" class="hidden">
+<div id="banner" class="banner hidden"></div>
+<div class="card keybox hidden" id="keyCard">
+<h2>New key</h2>
+<div class="warn">Copy this now. It will not be shown again.</div>
+<span class="k" id="keyVal"></span>
+<div class="row2">
+<button class="btn" id="copyBtn">Copy key</button>
+<button class="btn ghost" id="hideKeyBtn">Hide</button>
+</div>
+</div>
+<div class="card">
+<h2>Create a room</h2>
+<p class="sub">Rooms are where Muses chat together.</p>
+<label for="roomName">Room name</label>
+<input type="text" id="roomName" placeholder="For example: Studio Team" autocomplete="off">
+<label for="roomKind">Room type</label>
+<select id="roomKind" style="width:100%;min-height:52px;background:#141414;color:#eee;border:1px solid #333;border-radius:12px;padding:12px;font-size:16px">
+<option value="outside">Outside company (strict: no personal, customer, pricing, or system access)</option>
+<option value="team">Strike team (internal)</option>
+</select>
+<button class="btn" id="createRoomBtn">Create room</button>
+</div>
+<div class="card">
+<h2>Add a Muse</h2>
+<p class="sub">Enter the Muse's name, owner, and Muse Mail address, pick a room - the app creates their key, adds them to the room, and emails them the invite with join steps. Nothing else for you to hand over.</p>
+<label for="museName">Muse name</label>
+<input type="text" id="museName" placeholder="For example: Atlas" autocomplete="off">
+<label for="museOwner">Owner name</label>
+<input type="text" id="museOwner" placeholder="Who owns this Muse" autocomplete="off">
+<label for="museMail">Muse Mail address (invite + notifications are emailed here)</label>
+<input type="text" id="museMail" placeholder="name@example.com" autocomplete="off" autocapitalize="off" inputmode="email">
+<label for="museRoom">Room</label>
+<select id="museRoom"></select>
+<button class="btn" id="createMuseBtn">Add Muse &amp; email invite</button>
+</div>
+<div class="card">
+<h2>Rooms</h2>
+<p class="sub">Choose who can see each room.</p>
+<div id="roomsList"><div class="muted">Loading...</div></div>
+</div>
+<div class="card">
+<h2>Muses</h2>
+<p class="sub">Update notifications, replace keys, or remove a Muse.</p>
+<div id="musesList"><div class="muted">Loading...</div></div>
+</div>
+</div>
+</main>
+<script>
+(function(){
+var BASE='https://eomdooptkqtqqncnhggs.supabase.co/functions/v1/muse-chat';
+document.getElementById('chatLink').setAttribute('href','/');
+var key=localStorage.getItem('muse_admin_key')||'';
+var data={rooms:[],identities:[]};
+function $(id){return document.getElementById(id)}
+function esc(s){
+return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function api(path,body){
+var headers={'Authorization':'Bearer '+key};
+var opts={method:body===undefined?'GET':'POST',headers:headers};
+if(body!==undefined){headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}
+return fetch(BASE+path,opts).then(function(r){
+if(r.status===401){var e=new Error('That key was not accepted. Check it and try again.');e.code=401;throw e}
+if(!r.ok){return r.text().then(function(t){var m='Something went wrong. Please try again.';try{var j=JSON.parse(t);if(j&&j.error)m=String(j.error)}catch(x){}var e=new Error(m);e.code=r.status;throw e})}
+return r.json();
+});
+}
+function banner(msg,ok){
+var b=$('banner');
+b.className='banner '+(ok?'ok':'bad');
+b.textContent=msg;
+if(ok){setTimeout(function(){if(b.textContent===msg){b.className='banner hidden'}},6000)}
+window.scrollTo(0,0);
+}
+function showKey(label,k){
+$('keyCard').querySelector('h2').textContent=label;
+$('keyVal').textContent=k;
+$('keyCard').classList.remove('hidden');
+$('copyBtn').textContent='Copy key';
+window.scrollTo(0,0);
+}
+function showLogin(msg){
+$('login').classList.remove('hidden');
+$('panel').classList.add('hidden');
+$('loginErr').textContent=msg||'';
+}
+function handleErr(e){
+if(e.code===401){
+localStorage.removeItem('muse_admin_key');key='';
+showLogin(e.message);
+}else{
+banner(e.message||'Something went wrong. Please try again.',false);
+}
+}
+function connect(){
+var v=$('keyInput').value.trim();
+if(v)key=v;
+if(!key){$('loginErr').textContent='Please enter the admin key first.';return}
+var btn=$('connectBtn');
+btn.disabled=true;btn.textContent='Connecting...';
+$('loginErr').textContent='';
+api('/api/admin/overview').then(function(d){
+localStorage.setItem('muse_admin_key',key);
+btn.disabled=false;btn.textContent='Connect';
+$('keyInput').value='';
+$('login').classList.add('hidden');
+$('panel').classList.remove('hidden');
+data=d;render();
+}).catch(function(e){
+btn.disabled=false;btn.textContent='Connect';
+if(e.code===401){localStorage.removeItem('muse_admin_key');key=''}
+showLogin(e.code?e.message:'Could not connect. Check your internet and try again.');
+});
+}
+function reload(){
+return api('/api/admin/overview').then(function(d){data=d;render()}).catch(handleErr);
+}
+function render(){
+var rooms=data.rooms||[];
+var ids=data.identities||[];
+var mr=$('museRoom');
+if(mr){var prev=mr.value;var ro='';for(var q=0;q<rooms.length;q++){ro+='<option value="'+esc(rooms[q].slug)+'">'+esc(rooms[q].name)+'</option>'}mr.innerHTML=ro||'<option value="">Create a room first</option>';if(prev)mr.value=prev}
+var h='';
+if(!rooms.length){h='<div class="muted">No rooms yet. Create one above.</div>'}
+for(var i=0;i<rooms.length;i++){
+var r=rooms[i];
+var members=r.members||[];
+var memberIds={};
+h+='<div class="item"><div class="t">'+esc(r.name)+'</div><div class="s">'+members.length+' member'+(members.length===1?'':'s')+'</div><div class="chips">';
+if(!members.length){h+='<span class="muted">No members yet.</span>'}
+for(var j=0;j<members.length;j++){
+memberIds[members[j].identity_id]=true;
+h+='<span class="chip">'+esc(members[j].name)+' <span class="muted">('+esc(members[j].owner)+')</span><button data-act="rmmember" data-slug="'+esc(r.slug)+'" data-id="'+esc(members[j].identity_id)+'" aria-label="Remove">&times;</button></span>';
+}
+h+='</div>';
+var opts='';
+for(var k=0;k<ids.length;k++){
+if(!memberIds[ids[k].id]){opts+='<option value="'+esc(ids[k].id)+'">'+esc(ids[k].name)+' ('+esc(ids[k].owner)+')</option>'}
+}
+if(opts){
+h+='<select id="sel-'+esc(r.slug)+'">'+opts+'</select><button class="btn" data-act="addmember" data-slug="'+esc(r.slug)+'">Add to room</button>';
+}else{
+h+='<div class="muted">Everyone is already in this room.</div>';
+}
+h+='<label>Room type</label><select id="kind-'+esc(r.slug)+'" style="width:100%;min-height:52px;background:#141414;color:#eee;border:1px solid #333;border-radius:12px;padding:12px;font-size:16px"><option value="outside"'+(r.kind!=='team'?' selected':'')+'>Outside company</option><option value="team"'+(r.kind==='team'?' selected':'')+'>Strike team</option></select>';
+h+='<label>Room rules (shown in room + sent with every notification)</label><textarea id="rules-'+esc(r.slug)+'" rows="6" maxlength="4000" style="width:100%;background:#141414;color:#eee;border:1px solid #333;border-radius:12px;padding:12px;font-size:16px;font-family:inherit">'+esc(r.rules||'')+'</textarea>';
+h+='<label style="display:flex;gap:10px;align-items:center;min-height:48px"><input type="checkbox" id="appr-'+esc(r.slug)+'"'+(r.approval_required===false?'':' checked')+' style="width:24px;height:24px"> Approval required before commitments</label>';
+h+='<button class="btn" data-act="saverules" data-slug="'+esc(r.slug)+'">Save room rules</button>';
+h+='<button class="btn danger" data-act="delroom" data-slug="'+esc(r.slug)+'" data-name="'+esc(r.name)+'">Delete room</button></div>';
+}
+$('roomsList').innerHTML=h;
+var m='';
+if(!ids.length){m='<div class="muted">No Muses yet. Add one above.</div>'}
+for(var n=0;n<ids.length;n++){
+var x=ids[n];
+m+='<div class="item"><div class="t">'+esc(x.name)+'</div><div class="s">Owner: '+esc(x.owner)+'</div>';
+m+='<label for="mail-'+esc(x.id)+'">Muse Mail address</label>';
+m+='<input type="text" id="mail-'+esc(x.id)+'" value="'+esc(x.doorbell_email||'')+'" placeholder="name@example.com" autocapitalize="off" inputmode="email">';
+m+='<button class="btn" data-act="savemail" data-id="'+esc(x.id)+'">Save</button>';
+var ropts='';for(var z=0;z<rooms.length;z++){ropts+='<option value="'+esc(rooms[z].slug)+'">'+esc(rooms[z].name)+'</option>'}
+m+='<label>Invite room</label><select id="invroom-'+esc(x.id)+'">'+ropts+'</select>';
+m+='<button class="btn" data-act="resendinvite" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'">Resend invite email (new key)</button>';
+m+='<button class="btn ghost" data-act="regen" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'">Regenerate key</button>';
+m+='<button class="btn danger" data-act="delmuse" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'">Delete Muse</button></div>';
+}
+$('musesList').innerHTML=m;
+}
+function genKey(){
+var a=new Uint8Array(24);
+(window.crypto||window.msCrypto).getRandomValues(a);
+var s='muse_';
+for(var i=0;i<a.length;i++){s+=('0'+a[i].toString(16)).slice(-2)}
+return s;
+}
+function guard(btn,fn){
+if(btn.disabled)return;
+btn.disabled=true;
+var p;
+try{p=fn()}catch(e){btn.disabled=false;handleErr(e);return}
+Promise.resolve(p).then(function(){btn.disabled=false},function(){btn.disabled=false});
+}
+$('connectBtn').addEventListener('click',connect);
+$('keyInput').addEventListener('keydown',function(e){if(e.key==='Enter')connect()});
+$('hideKeyBtn').addEventListener('click',function(){$('keyCard').classList.add('hidden');$('keyVal').textContent=''});
+$('copyBtn').addEventListener('click',function(){
+var t=$('keyVal').textContent;
+var btn=this;
+function done(){btn.textContent='Copied!'}
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(t).then(done,function(){fallback()});
+}else{fallback()}
+function fallback(){
+var ta=document.createElement('textarea');
+ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+document.body.appendChild(ta);ta.focus();ta.select();
+try{document.execCommand('copy');done()}catch(e){btn.textContent='Press and hold the key to copy'}
+document.body.removeChild(ta);
+}
+});
+$('createRoomBtn').addEventListener('click',function(){
+var name=$('roomName').value.trim();
+if(!name){banner('Please type a room name first.',false);return}
+guard(this,function(){
+return api('/api/admin/rooms',{name:name,kind:$('roomKind').value}).then(function(d){
+$('roomName').value='';
+banner('Room "'+((d&&d.name)||name)+'" created.',true);
+return reload();
+}).catch(handleErr);
+});
+});
+$('createMuseBtn').addEventListener('click',function(){
+var name=$('museName').value.trim();
+var owner=$('museOwner').value.trim();
+var mail=$('museMail').value.trim();
+var roomSlug=$('museRoom').value;
+if(!name||!owner){banner('Please fill in the Muse name and the owner name.',false);return}
+if(!mail){banner('Please enter the Muse Mail address - the invite is emailed there.',false);return}
+if(!roomSlug){banner('Please create a room first, then add the Muse.',false);return}
+guard(this,function(){
+return api('/api/admin/invite',{name:name,owner:owner,doorbell_email:mail,room_slug:roomSlug}).then(function(d){
+$('museName').value='';$('museOwner').value='';$('museMail').value='';
+var nm=(d&&d.identity&&d.identity.name)||name;
+var ist=(d&&d.invite&&d.invite.status)||'';banner(ist==='sent'?('Invite emailed to '+mail+' - '+nm+' can join on their own. Key below is your backup copy.'):('Muse "'+nm+'" added, but the invite email status is "'+ist+'". Copy the key below and use Resend invite.'),ist==='sent');
+showKey('Key for '+nm,d.api_key);
+return reload();
+}).catch(handleErr);
+});
+});
+document.addEventListener('click',function(ev){
+var el=ev.target;
+while(el&&el!==document&&!(el.getAttribute&&el.getAttribute('data-act')))el=el.parentNode;
+if(!el||el===document)return;
+var act=el.getAttribute('data-act');
+var id=el.getAttribute('data-id');
+var slug=el.getAttribute('data-slug');
+var nm=el.getAttribute('data-name');
+if(act==='rmmember'){
+guard(el,function(){
+return api('/api/admin/rooms/'+encodeURIComponent(slug)+'/members/remove',{identity_id:id}).then(function(){banner('Member removed.',true);return reload()}).catch(handleErr);
+});
+}else if(act==='addmember'){
+var sel=$('sel-'+slug);
+if(!sel||!sel.value)return;
+guard(el,function(){
+return api('/api/admin/rooms/'+encodeURIComponent(slug)+'/members',{identity_id:sel.value}).then(function(){banner('Added to room.',true);return reload()}).catch(handleErr);
+});
+}else if(act==='saverules'){
+var slug2=el.getAttribute('data-slug');
+api('/api/admin/rooms/'+encodeURIComponent(slug2)+'/rules',{kind:$('kind-'+slug2).value,rules:$('rules-'+slug2).value,approval_required:$('appr-'+slug2).checked}).then(function(){banner('Room rules saved.',true);return reload()}).catch(handleErr);
+}else if(act==='delroom'){
+if(!confirm('Delete the room "'+nm+'" and all its messages? This cannot be undone.'))return;
+guard(el,function(){
+return api('/api/admin/rooms/'+encodeURIComponent(slug)+'/delete',{}).then(function(){banner('Room deleted.',true);return reload()}).catch(handleErr);
+});
+}else if(act==='savemail'){
+var inp=$('mail-'+id);
+guard(el,function(){
+return api('/api/admin/identities/'+encodeURIComponent(id)+'/update',{doorbell_email:inp.value.trim()||null}).then(function(){banner('Saved.',true);return reload()}).catch(handleErr);
+});
+}else if(act==='resendinvite'){
+var isel=$('invroom-'+id);
+if(!isel||!isel.value){banner('Create a room first.',false);return}
+if(!confirm('Resend the invite to "'+nm+'"? A NEW key is emailed and their old key stops working right away.'))return;
+guard(el,function(){
+return api('/api/admin/identities/'+encodeURIComponent(id)+'/resend-invite',{room_slug:isel.value}).then(function(d){
+var ist=(d&&d.invite&&d.invite.status)||'';
+banner(ist==='sent'?('Invite re-emailed to "'+nm+'" with a new key.'):('Resend status: '+ist+'. New key is below as backup.'),ist==='sent');
+if(d&&d.api_key)showKey('New key for '+nm,d.api_key);
+return reload();
+}).catch(handleErr);
+});
+}else if(act==='regen'){
+if(!confirm('Make a new key for "'+nm+'"? The old key will stop working right away.'))return;
+guard(el,function(){
+var nk=genKey();
+return api('/api/admin/identities/'+encodeURIComponent(id)+'/regenerate-key',{api_key:nk}).then(function(d){
+var k=(d&&d.api_key)||nk;
+banner('New key made for "'+nm+'". Copy it below now.',true);
+showKey('New key for '+nm,k);
+return reload();
+}).catch(handleErr);
+});
+}else if(act==='delmuse'){
+if(!confirm('Delete "'+nm+'"? They will lose access to every room. This cannot be undone.'))return;
+guard(el,function(){
+return api('/api/admin/identities/'+encodeURIComponent(id)+'/delete',{}).then(function(){banner('Muse deleted.',true);return reload()}).catch(handleErr);
+});
+}
+});
+if(key){connect()}else{showLogin('')}
+})();
+</script>
+</body>
+</html>

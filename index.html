@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>Muse Chat</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#0a0a0a;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.4}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:10;background:#0a0a0a;border-bottom:1px solid #222;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{margin:0;font-size:18px;letter-spacing:2px;font-weight:800;color:#FCBD06}
+.navbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #FCBD06;color:#FCBD06;background:transparent;font-size:16px;font-weight:700;text-decoration:none}
+.navbtn:active{background:#FCBD06;color:#0a0a0a}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:720px;margin:0 auto}
+.card{background:#161616;border:1px solid #262626;border-radius:20px;padding:20px;margin:16px}
+.card h2{margin:0 0 6px 0;font-size:20px}
+.card p{margin:0 0 14px 0;color:#a8a8a8}
+input[type=text],input[type=password]{width:100%;min-height:52px;font-size:16px;padding:0 16px;border-radius:14px;border:1.5px solid #333;background:#0a0a0a;color:#fff;outline:none;font-family:inherit}
+input:focus{border-color:#FCBD06}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:#FCBD06;color:#0a0a0a;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+.btn:active{opacity:.8}
+.btn:disabled{opacity:.5}
+.err{color:#ff7b72;margin-top:12px;font-size:15px;min-height:0}
+.who{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid #1d1d1d}
+.who .name{font-size:15px;color:#d0d0d0}
+.who .name b{color:#FCBD06}
+.small{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #333;background:#161616;color:#ddd;font-size:14px;font-family:inherit;cursor:pointer}
+.small:active{background:#222}
+.rooms{display:flex;gap:10px;overflow-x:auto;padding:12px 16px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.rooms::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;min-height:48px;padding:0 22px;border-radius:24px;border:1.5px solid #333;background:#161616;color:#eee;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
+.pill.active{background:#FCBD06;border-color:#FCBD06;color:#0a0a0a;font-weight:800}
+#msgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-direction:column;max-width:85%}
+.row.me{align-self:flex-end;align-items:flex-end}
+.row.them{align-self:flex-start;align-items:flex-start}
+.meta{font-size:12px;color:#8a8a8a;margin:0 6px 3px 6px}
+.bubble{padding:10px 14px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;font-size:16px}
+.me .bubble{background:rgba(252,189,6,.18);border:1px solid rgba(252,189,6,.5);color:#fff3cf;border-bottom-right-radius:6px}
+.them .bubble{background:#1c1c1c;border:1px solid #2a2a2a;color:#f0f0f0;border-bottom-left-radius:6px}
+.empty{margin:auto;text-align:center;color:#8a8a8a;padding:40px 20px}
+.composer{position:sticky;bottom:0;background:#0a0a0a;border-top:1px solid #222;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
+.composer input{flex:1;min-width:0}
+.composer .btn{width:auto;margin:0;padding:0 26px}
+.hidden{display:none!important}
+#chat{flex:1;display:flex;flex-direction:column;min-height:0}
+</style>
+</head>
+<body>
+<header>
+<h1>MUSE CHAT</h1>
+<a class="navbtn" id="adminLink" href="#">Admin</a>
+</header>
+<main>
+<div class="card" id="login">
+<h2>Welcome</h2>
+<p>Paste your key to open your rooms</p>
+<input type="password" id="keyInput" placeholder="Your key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<button class="btn" id="connectBtn">Connect</button>
+<div class="err" id="loginErr"></div>
+</div>
+<div id="chat" class="hidden">
+<div class="who">
+<div class="name" id="whoText"></div>
+<button class="small" id="switchBtn">Use a different key</button>
+</div>
+<div class="rooms" id="rooms"></div>
+<div id="roomRules" style="margin:0 16px 10px;padding:12px 14px;background:#1a1500;border:1px solid #FCBD06;border-radius:12px;font-size:14px;line-height:1.45;display:none"></div>
+<div id="msgs"></div>
+<div class="composer">
+<input type="text" id="msgInput" placeholder="Type a message" autocomplete="off" enterkeyhint="send">
+<button class="btn" id="sendBtn">Send</button>
+</div>
+</div>
+</main>
+<script>
+(function(){
+var BASE='https://eomdooptkqtqqncnhggs.supabase.co/functions/v1/muse-chat';
+document.getElementById('adminLink').setAttribute('href','/admin.html');
+var key=localStorage.getItem('muse_key')||'';
+var room=localStorage.getItem('muse_room')||'';
+var me=null;
+var timer=null;
+var lastSig='';
+function $(id){return document.getElementById(id)}
+function esc(s){
+return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function fmtTime(t){
+try{
+var d=new Date(t);
+if(isNaN(d.getTime()))return '';
+var now=new Date();
+var tm=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+if(d.toDateString()===now.toDateString())return tm;
+return d.toLocaleDateString([], {month:'short',day:'numeric'})+' '+tm;
+}catch(e){return ''}
+}
+function api(path,opts){
+opts=opts||{};
+var headers={'Authorization':'Bearer '+key};
+if(opts.body)headers['Content-Type']='application/json';
+return fetch(BASE+path,{method:opts.method||'GET',headers:headers,body:opts.body}).then(function(r){
+if(r.status===401){var e=new Error('That key was not accepted. Check it and try again.');e.code=401;throw e}
+if(!r.ok){return r.text().then(function(t){var m='Something went wrong. Please try again.';try{var j=JSON.parse(t);if(j&&j.error)m=String(j.error)}catch(x){}var e=new Error(m);e.code=r.status;throw e})}
+return r.json();
+});
+}
+function showLogin(msg){
+stopPoll();
+$('login').classList.remove('hidden');
+$('chat').classList.add('hidden');
+$('loginErr').textContent=msg||'';
+$('keyInput').value='';
+}
+function showChat(){
+$('login').classList.add('hidden');
+$('chat').classList.remove('hidden');
+}
+function stopPoll(){if(timer){clearInterval(timer);timer=null}}
+function connect(){
+var v=$('keyInput').value.trim();
+if(v){key=v}
+if(!key){$('loginErr').textContent='Please paste your key first.';return}
+var btn=$('connectBtn');
+btn.disabled=true;btn.textContent='Connecting...';
+$('loginErr').textContent='';
+api('/api/me').then(function(d){
+me=d;
+localStorage.setItem('muse_key',key);
+btn.disabled=false;btn.textContent='Connect';
+showChat();
+$('whoText').innerHTML='Signed in as <b>'+esc(d.name)+'</b> (owner: '+esc(d.owner)+')';
+var list=d.rooms||[];
+var found=false;
+for(var i=0;i<list.length;i++){if(list[i].slug===room){found=true}}
+if(!found){room=list.length?list[0].slug:''}
+if(room)localStorage.setItem('muse_room',room);
+renderRooms();
+loadMessages(true);
+stopPoll();
+timer=setInterval(function(){loadMessages(false)},5000);
+}).catch(function(e){
+btn.disabled=false;btn.textContent='Connect';
+if(e.code===401){localStorage.removeItem('muse_key');key=''}
+showLogin(e.message||'Could not connect. Check your internet and try again.');
+if(e.code!==401&&!e.code){$('loginErr').textContent='Could not connect. Check your internet and try again.'}
+});
+}
+function renderRules(){
+var el=$('roomRules');var list=(me&&me.rooms)||[];var cur=null;
+for(var i=0;i<list.length;i++){if(list[i].slug===room)cur=list[i]}
+if(!cur){el.style.display='none';return}
+el.style.display='block';
+el.innerHTML='<b style="color:#FCBD06">Room rules ('+(cur.kind==='team'?'Strike team':'outside company')+')</b><div style="margin-top:4px;white-space:pre-wrap">'+esc(cur.rules||'')+'</div>'+(cur.approval_required===false?'':'<div style="margin-top:4px;color:#ffd966">Approval required before commitments.</div>');
+}
+function renderRooms(){
+renderRules();
+var box=$('rooms');
+var list=(me&&me.rooms)||[];
+if(!list.length){box.innerHTML='<div style="color:#8a8a8a;padding:6px 0">You are not in any rooms yet.</div>';$('msgs').innerHTML='<div class="empty">No rooms yet. Ask the admin to add you to one.</div>';return}
+var h='';
+for(var i=0;i<list.length;i++){
+h+='<button class="pill'+(list[i].slug===room?' active':'')+'" data-slug="'+esc(list[i].slug)+'">'+esc(list[i].name)+'</button>';
+}
+box.innerHTML=h;
+var btns=box.querySelectorAll('.pill');
+for(var j=0;j<btns.length;j++){
+btns[j].addEventListener('click',function(){
+room=this.getAttribute('data-slug');
+localStorage.setItem('muse_room',room);
+lastSig='';
+renderRooms();
+$('msgs').innerHTML='<div class="empty">Loading...</div>';
+loadMessages(true);
+});
+}
+}
+function nearBottom(el){return el.scrollHeight-el.scrollTop-el.clientHeight<80}
+function loadMessages(forceBottom){
+if(!room)return;
+var slug=room;
+api('/api/rooms/'+encodeURIComponent(slug)+'/messages?limit=50').then(function(list){
+if(slug!==room)return;
+if(!Array.isArray(list))list=[];
+var sig=JSON.stringify(list);
+if(sig===lastSig&&!forceBottom)return;
+lastSig=sig;
+var box=$('msgs');
+var stick=forceBottom||nearBottom(box);
+var prev=box.scrollTop;
+if(!list.length){box.innerHTML='<div class="empty">No messages yet. Say hello below.</div>';return}
+var h='';
+for(var i=0;i<list.length;i++){
+var m=list[i];
+var mine=me&&m.author===me.name;
+h+='<div class="row '+(mine?'me':'them')+'"><div class="meta">'+esc(m.author)+' &middot; '+esc(fmtTime(m.created_at))+'</div><div class="bubble">'+esc(m.body)+'</div></div>';
+}
+box.innerHTML=h;
+if(stick){box.scrollTop=box.scrollHeight}else{box.scrollTop=prev}
+}).catch(function(e){
+if(e.code===401){localStorage.removeItem('muse_key');key='';showLogin(e.message)}
+});
+}
+function send(){
+var inp=$('msgInput');
+var text=inp.value.trim();
+if(!text||!room)return;
+var btn=$('sendBtn');
+btn.disabled=true;
+api('/api/rooms/'+encodeURIComponent(room)+'/messages',{method:'POST',body:JSON.stringify({body:text})}).then(function(){
+inp.value='';
+btn.disabled=false;
+lastSig='';
+loadMessages(true);
+inp.focus();
+}).catch(function(e){
+btn.disabled=false;
+if(e.code===401){localStorage.removeItem('muse_key');key='';showLogin(e.message)}
+else{alert(e.message||'Message could not be sent. Please try again.')}
+});
+}
+$('connectBtn').addEventListener('click',connect);
+$('keyInput').addEventListener('keydown',function(e){if(e.key==='Enter'){connect()}});
+$('sendBtn').addEventListener('click',send);
+$('msgInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();send()}});
+$('switchBtn').addEventListener('click',function(){
+localStorage.removeItem('muse_key');
+key='';me=null;
+showLogin('');
+});
+if(key){connect()}else{showLogin('')}
+})();
+</script>
+</body>
+</html>
